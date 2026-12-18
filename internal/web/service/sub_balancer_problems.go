@@ -39,6 +39,7 @@ type SubBalancerProblem struct {
 // sub_balancer_problems_parity_test.go fails when the two drift.
 var jsonIncapableProtocols = map[string]struct{}{
 	"amneziawg": {},
+	"ghostlink": {},
 	"tuic":      {},
 	"mtproto":   {},
 }
