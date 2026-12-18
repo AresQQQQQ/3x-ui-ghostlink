@@ -102,7 +102,7 @@ func (s *ClientService) bulkAttachRecords(inboundSvc *InboundService, records []
 				append(append([]int(nil), currentIDs...), ibId),
 				rec.UUID,
 			); mixErr != nil {
-				recordErr("%s -> inbound %d: %v", rec.Email, ibId, mixErr)
+				logAttachError(result, "%s -> inbound %d: %v", rec.Email, ibId, mixErr)
 				continue
 			}
 			eligibleRecords = append(eligibleRecords, rec)
