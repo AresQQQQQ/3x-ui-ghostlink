@@ -74,42 +74,48 @@ func validateInboundAttachmentCompatibility(
 		Email     string
 		InboundID int
 	}
-	var rows []attachment
-	if err := db.Table("client_inbounds").
-		Select("clients.email AS email, client_inbounds.inbound_id AS inbound_id").
-		Joins("JOIN clients ON clients.id = client_inbounds.client_id").
-		Where("clients.email IN ?", emails).
-		Scan(&rows).Error; err != nil {
-		return err
-	}
 	idsByEmail := make(map[string][]int, len(emails))
 	allIDs := []int{inboundID}
-	for _, row := range rows {
-		idsByEmail[strings.ToLower(row.Email)] = append(
-			idsByEmail[strings.ToLower(row.Email)],
-			row.InboundID,
-		)
-		allIDs = append(allIDs, row.InboundID)
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var rows []attachment
+		if err := db.Table("client_inbounds").
+			Select("clients.email AS email, client_inbounds.inbound_id AS inbound_id").
+			Joins("JOIN clients ON clients.id = client_inbounds.client_id").
+			Where("clients.email IN ?", batch).
+			Scan(&rows).Error; err != nil {
+			return err
+		}
+		for _, row := range rows {
+			idsByEmail[strings.ToLower(row.Email)] = append(
+				idsByEmail[strings.ToLower(row.Email)],
+				row.InboundID,
+			)
+			allIDs = append(allIDs, row.InboundID)
+		}
 	}
-	var inbounds []model.Inbound
-	if err := db.Select("id", "protocol").
-		Where("id IN ?", uniqueInts(allIDs)).
-		Find(&inbounds).Error; err != nil {
-		return err
-	}
-	protocolByID := make(map[int]model.Protocol, len(inbounds))
-	for _, inbound := range inbounds {
-		protocolByID[inbound.Id] = inbound.Protocol
+	protocolByID := make(map[int]model.Protocol)
+	for _, batch := range chunkInts(uniqueInts(allIDs), sqlInChunk) {
+		var inbounds []model.Inbound
+		if err := db.Select("id", "protocol").
+			Where("id IN ?", batch).
+			Find(&inbounds).Error; err != nil {
+			return err
+		}
+		for _, inbound := range inbounds {
+			protocolByID[inbound.Id] = inbound.Protocol
+		}
 	}
 	protocolByID[inboundID] = inboundProtocol
 
-	var records []model.ClientRecord
-	if err := db.Select("email", "uuid").Where("email IN ?", emails).Find(&records).Error; err != nil {
-		return err
-	}
-	uuidByEmail := make(map[string]string, len(records))
-	for _, record := range records {
-		uuidByEmail[strings.ToLower(record.Email)] = record.UUID
+	uuidByEmail := make(map[string]string, len(emails))
+	for _, batch := range chunkStrings(emails, sqlInChunk) {
+		var records []model.ClientRecord
+		if err := db.Select("email", "uuid").Where("email IN ?", batch).Find(&records).Error; err != nil {
+			return err
+		}
+		for _, record := range records {
+			uuidByEmail[strings.ToLower(record.Email)] = record.UUID
+		}
 	}
 
 	for _, client := range clients {
