@@ -68,6 +68,18 @@ curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/down
 curl -sfLRO https://github.com/Loyalsoldier/v2ray-rules-dat/releases/latest/download/geosite.dat
 curl -sfLRo geoip_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geoip.dat
 curl -sfLRo geosite_IR.dat https://github.com/chocolate4u/Iran-v2ray-rules/releases/latest/download/geosite.dat
-curl -sfLRo geoip_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geoip.dat
-curl -sfLRo geosite_RU.dat https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/geosite.dat
+download_ru_geo() {
+    name="$1"
+    dest="$2"
+    if ! curl -sfLRo "$dest" "https://github.com/runetfreedom/russia-v2ray-rules-dat/releases/latest/download/${name}"; then
+        url="$(curl -sfL "https://api.github.com/repos/runetfreedom/russia-v2ray-rules-dat/releases?per_page=5" | sed -n "s/.*\"browser_download_url\": *\"\([^\"]*\/${name}\)\".*/\1/p" | head -n 1)"
+        if [ -n "$url" ]; then
+            curl -sfLRo "$dest" "$url"
+        else
+            echo "DockerInit: warning: could not download ${name} from runetfreedom" >&2
+        fi
+    fi
+}
+download_ru_geo geoip.dat geoip_RU.dat
+download_ru_geo geosite.dat geosite_RU.dat
 cd ../../
