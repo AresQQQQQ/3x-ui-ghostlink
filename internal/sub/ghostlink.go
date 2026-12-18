@@ -17,8 +17,11 @@ var errGhostLinkMihomoOnly = errors.New(
 )
 
 func (s *SubService) matchingSubscriptionClients(inbound *model.Inbound, subId string) ([]model.Client, error) {
-	clients := s.matchingClients(inbound, subId)
-	if inbound == nil || inbound.Protocol != model.GhostLink || len(clients) == 0 {
+	if inbound == nil {
+		return nil, nil
+	}
+	clients := s.matchingWireguardDeviceClients(inbound, subId)
+	if inbound.Protocol != model.GhostLink || len(clients) == 0 {
 		return clients, nil
 	}
 	if inbound.NodeID != nil {
