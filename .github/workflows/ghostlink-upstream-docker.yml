@@ -89,7 +89,8 @@ jobs:
         run: |
           npm --prefix frontend ci
           (cd frontend && npx playwright install --with-deps chromium)
-          npm --prefix frontend test
+          npm --prefix frontend test -- --project unit --project components
+          npm --prefix frontend test -- --project storybook
           npm --prefix frontend run build
           go test -count=1 ./...
       - name: Package the exact tested source tree
